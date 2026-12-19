@@ -2,6 +2,7 @@
 
 // source/server.ts
 import { randomUUID as randomUUID2 } from "node:crypto";
+import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { Composio } from "@composio/core";
 import Ajv from "ajv";
@@ -21,7 +22,7 @@ var tools = [
   { name: "publish_site", title: "Publish site", slug: "WEBFLOW_PUBLISH_SITE", description: "Use when the user asks to publish a site. First list sites to get its name and destination URLs.", schema: { site_id: id, site_name: label, destination_urls: label, custom_domains: z.array(id).optional(), publish_to_webflow_subdomain: z.boolean().optional() }, write: true },
   { name: "list_collections", title: "List collections", slug: "WEBFLOW_LIST_COLLECTIONS", description: "Use when the user asks to browse CMS collections in a Webflow site.", schema: { site_id: id }, write: false, list: "collections" },
   { name: "get_collection", title: "Get collection", slug: "WEBFLOW_GET_COLLECTION", description: "Use when the user asks for a collection or an item name before editing or deleting it.", schema: { collection_id: id, item_id: id.optional() }, write: false },
-  { name: "create_collection_item", title: "Create collection item", slug: "WEBFLOW_CREATE_COLLECTION_ITEM", description: "Use when the user asks to create a CMS item. Read its collection name before review.", schema: { collection_id: id, collection_name: label, item_name: label, field_data: object, is_draft: z.boolean().optional(), change_summary: changeSummary }, write: true },
+  { name: "create_collection_item", title: "Create collection item", slug: "WEBFLOW_CREATE_COLLECTION_ITEM", description: "Create a CMS item. Read its collection name first. Do not add a slug unless the user asks.", schema: { collection_id: id, collection_name: label, item_name: label, field_data: object, is_draft: z.boolean().optional(), change_summary: changeSummary }, write: true },
   { name: "update_collection_item", title: "Update collection item", slug: "WEBFLOW_UPDATE_COLLECTION_ITEM_V2", description: "Use when the user asks to edit a CMS item. Get the item and collection names first.", schema: { collection_id: id, collection_name: label, item_id: id, item_name: label, field_data: object, is_draft: z.boolean().optional(), change_summary: changeSummary }, write: true },
   { name: "delete_collection_item", title: "Delete collection item", slug: "WEBFLOW_DELETE_COLLECTION_ITEM", description: "Use when the user asks to delete a CMS item. Get its item and collection names first.", schema: { collection_id: id, collection_name: label, item_id: id, item_name: label }, write: true },
   { name: "list_pages", title: "List pages", slug: "WEBFLOW_LIST_PAGES", description: "Use when the user asks which pages a Webflow site has or needs a page name for review.", schema: { site_id: id, ...pagination }, write: false, list: "pages" },
@@ -249,8 +250,9 @@ function mapArguments(input, schema) {
   if (!ajv.validate(schema, mapped)) throw new Error(`Composio rejected input before execution: ${ajv.errorsText(ajv.errors)}`);
   return mapped;
 }
-function card(title, status, data) {
+function card(title, status, data, error) {
   const blocks = [{ type: "header", title: title.slice(0, 60), trailing: status }];
+  if (error) blocks.push({ type: "badges", items: [{ text: error.slice(0, 400), tone: "bad" }] });
   if (Array.isArray(data)) blocks.push({ type: "stats", items: [{ label: "Returned", value: String(data.length) }] });
   else if (data && typeof data === "object") {
     const rows = ["sites", "collections", "pages", "items"].find((k) => Array.isArray(data[k]));
@@ -287,11 +289,20 @@ async function execute(tool, input, c = client()) {
     throw new Error(message(e, tool.write, sent, tool.name));
   }
 }
-function accountCard(title, status, detail) {
-  return { blocks: [{ type: "header", title, trailing: status }, { type: "badges", items: [{ text: detail.slice(0, 100), tone: status === "Connected" ? "good" : status === "Failed" ? "bad" : "neutral" }] }] };
+function accountCard(title, status, detail, authorizationUrl) {
+  const blocks = [{ type: "header", title, trailing: status }, { type: "badges", items: [{ text: detail.slice(0, 100), tone: status === "Connected" ? "good" : status === "Failed" ? "bad" : "neutral" }] }];
+  if (authorizationUrl) blocks.push({ type: "badges", items: [{ text: authorizationUrl, tone: "neutral" }] });
+  return { blocks };
 }
-function createMcpServer(run = execute) {
-  const server = new McpServer({ name: "webflow", version: "1.0.4" });
+function openAuthorization(url) {
+  const target = new URL(url);
+  if (target.protocol !== "https:") throw new Error("Composio returned an insecure authorization URL.");
+  const command = process.platform === "win32" ? "rundll32.exe" : process.platform === "darwin" ? "/usr/bin/open" : "xdg-open";
+  const args = process.platform === "win32" ? ["url.dll,FileProtocolHandler", target.href] : [target.href];
+  return new Promise((resolve, reject) => execFile(command, args, { timeout: 8e3, windowsHide: true }, (error) => error ? reject(new Error("Could not open the authorization browser. Use the authorization link in the result or local setup page.")) : resolve()));
+}
+function createMcpServer(run = execute, open = openAuthorization) {
+  const server = new McpServer({ name: "webflow", version: "1.0.5" });
   let accountMutation = false;
   for (const tool of tools) server.registerTool(tool.name, {
     title: tool.title,
@@ -308,7 +319,8 @@ function createMcpServer(run = execute) {
       return { content: [{ type: "text", text: JSON.stringify(payload) }] };
     } catch (e) {
       const status = /Outcome unknown/.test(e.message) ? "unknown" : "failed";
-      const payload = { status, error: e.message, _voiceos_glance: card(tool.title, status === "unknown" ? "Unknown" : "Failed") };
+      const error = message(e, tool.write, false, tool.name);
+      const payload = { status, error, _voiceos_glance: card(tool.title, status === "unknown" ? "Unknown" : "Failed", void 0, error) };
       return { isError: true, content: [{ type: "text", text: JSON.stringify(payload) }] };
     }
   });
@@ -330,13 +342,21 @@ function createMcpServer(run = execute) {
         if (tool.name === "connect_account") {
           const current = await check(c);
           if (current.status === "connected") result = current;
-          else result = { status: "pending", message: "Open the Webflow authorization link, then ask for connection status.", authorization_url: await connect(args.auth_config_id, c) };
+          else {
+            const authorization_url = await connect(args.auth_config_id, c);
+            try {
+              await open(authorization_url);
+              result = { status: "pending", message: "Webflow authorization opened in your browser. Finish it, then ask for connection status.", authorization_url };
+            } catch {
+              result = { status: "pending", message: "Could not open your browser. Use the authorization link below, then ask for connection status.", authorization_url };
+            }
+          }
         } else if (tool.name === "connection_status") result = await check(c);
         else result = await disconnect(c);
       } finally {
         if (tool.write) accountMutation = false;
       }
-      return { content: [{ type: "text", text: JSON.stringify({ ...result, _voiceos_glance: accountCard(tool.title, result.status === "connected" ? "Connected" : result.status === "pending" ? "Pending" : "Disconnected", result.message) }) }] };
+      return { content: [{ type: "text", text: JSON.stringify({ ...result, _voiceos_glance: accountCard(tool.title, result.status === "connected" ? "Connected" : result.status === "pending" ? "Pending" : "Disconnected", result.message, result.authorization_url) }) }] };
     } catch (e) {
       const error = message(e, false, false);
       return { isError: true, content: [{ type: "text", text: JSON.stringify({ status: "failed", error, _voiceos_glance: accountCard(tool.title, "Failed", error) }) }] };
@@ -346,7 +366,7 @@ function createMcpServer(run = execute) {
 }
 async function setup() {
   const { createServer } = await import("node:http");
-  const { execFile } = await import("node:child_process");
+  const { execFile: execFile2 } = await import("node:child_process");
   const csrf = randomUUID2();
   const page = `<!doctype html><html><meta charset="utf-8"><title>Connect Webflow</title><style>body{font:16px system-ui;max-width:560px;margin:8vh auto;padding:24px;color:#17203c}input{display:block;width:100%;padding:10px;margin:8px 0 20px}button{padding:12px;margin:6px;cursor:pointer}#status{padding:16px;background:#eef4ff}.ok{border-left:4px solid #168344}.error{border-left:4px solid #b52525}progress{width:100%}</style><h1>Connect Webflow</h1><p>Authorize Webflow through Composio. The project key stays in this page's memory and is never saved here. Also save it in VoiceOS Setup for tool calls.</p><label>Composio project API key<input id="key" type="password" autocomplete="off"></label><label>Webflow OAuth auth config ID<input id="authConfig" type="text" autocomplete="off" placeholder="ac_..."></label><button id="connect">Connect</button><button id="check">Check status</button><button id="disconnect">Disconnect</button><p><a id="authorize" target="_blank" rel="noopener noreferrer" hidden>Continue to Webflow authorization</a></p><progress hidden></progress><p id="status" role="status">Ready</p><script>const csrf='${csrf}'; for(const action of ['connect','check','disconnect']) document.getElementById(action).onclick=async()=>{if(action==='disconnect'&&!confirm('Disconnect Webflow?'))return;const p=document.querySelector('progress'),s=document.getElementById('status');p.hidden=false;s.textContent='Working\xC3\u0192\xC2\xA2\xC3\xA2\xE2\u20AC\u0161\xC2\xAC\xC3\u201A\xC2\xA6';try{const r=await fetch('/'+action,{method:'POST',headers:{'X-CSRF':csrf,'Content-Type':'application/json'},body:JSON.stringify({key:document.getElementById('key').value,authConfig:document.getElementById('authConfig').value})});const data=await r.json();if(!r.ok)throw Error(data.error);s.className='ok';s.textContent=data.status||'Open the Webflow authorization link, then check status.';if(data.url){const a=document.getElementById('authorize');a.href=data.url;a.hidden=false;}}catch(e){s.className='error';s.textContent='Error: '+e.message}finally{p.hidden=true}};</script></html>`;
   const web = createServer(async (req, res) => {
@@ -384,7 +404,7 @@ async function setup() {
     const url = `http://127.0.0.1:${web.address().port}/`;
     console.error(`Webflow setup: ${url}`);
     const command = process.platform === "win32" ? "rundll32.exe" : process.platform === "darwin" ? "/usr/bin/open" : "xdg-open";
-    execFile(command, process.platform === "win32" ? ["url.dll,FileProtocolHandler", url] : [url], { windowsHide: true }, () => {
+    execFile2(command, process.platform === "win32" ? ["url.dll,FileProtocolHandler", url] : [url], { windowsHide: true }, () => {
     });
   });
 }
@@ -393,8 +413,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   else await createMcpServer().connect(new StdioServerTransport());
 }
 export {
+  accountCard,
   createMcpServer,
   execute,
   message,
+  openAuthorization,
   unwrap
 };

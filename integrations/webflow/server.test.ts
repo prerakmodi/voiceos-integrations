@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { tools, approved, accountTools } from "./catalog.ts";
-import { createMcpServer, execute, message, unwrap } from "./server.ts";
+import { accountCard, createMcpServer, execute, message, openAuthorization, unwrap } from "./server.ts";
 import { connect, check, disconnect, loadState, selectedAccount } from "./source/account.ts";
 import { changeSummary, destinationUrls, validateWriteLabels } from "./source/review.ts";
 
@@ -73,7 +73,26 @@ test("network, secret setup, and descriptions remain narrow", () => {
   assert.equal(manifest.permissions.some((item: any) => item.kind === "background"), false);
   assert.equal(manifest.preferences.some((item: any) => item.description.includes("ca_Xfrg")), false);
   assert.equal(manifest.preferences.find((item: any) => item.name === "COMPOSIO_API_KEY").type, "password");
+  assert.match(manifest.preferences.find((item: any) => item.name === "COMPOSIO_AUTH_CONFIG_ID").description, /starts with ac_/);
+  assert.match(tools.find(tool => tool.name === "create_collection_item")!.description, /Do not add a slug unless the user asks/);
   for (const entry of manifest.tools) assert.ok(entry.description.length <= 100, entry.name);
+});
+
+test("provider failure card shows the reason and Connect card shows its link", async () => {
+  const server = createMcpServer(async () => { throw new Error("No collection with that ID."); });
+  const sdk = new Client({ name: "webflow-test", version: "1" });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverSide), sdk.connect(clientSide)]);
+  try {
+    const result: any = await sdk.callTool({ name: "get_collection", arguments: { collection_id: "missing" } });
+    assert.equal(result.isError, true);
+    const payload = JSON.parse(result.content[0].text);
+    assert.equal(payload.error, "No collection with that ID.");
+    assert.match(JSON.stringify(payload._voiceos_glance), /No collection with that ID/);
+  } finally { await sdk.close(); await server.close(); }
+  const url = "https://connect.composio.dev/authorize/test";
+  assert.match(JSON.stringify(accountCard("Connect Webflow", "Pending", "Finish authorization.", url)), /https:\/\/connect.composio.dev/);
+  assert.throws(() => openAuthorization("http://example.com"), /insecure authorization URL/);
 });
 
 test("saved Webflow account preference reaches read execution", async () => {

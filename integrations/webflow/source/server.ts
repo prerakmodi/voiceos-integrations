@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { Composio } from "@composio/core";
 import Ajv from "ajv";
@@ -56,8 +57,9 @@ function mapArguments(input: Record<string, unknown>, schema: any) {
   if (!ajv.validate(schema, mapped)) throw new Error(`Composio rejected input before execution: ${ajv.errorsText(ajv.errors)}`);
   return mapped;
 }
-function card(title: string, status: "Completed" | "Failed" | "Unknown", data?: any) {
+function card(title: string, status: "Completed" | "Failed" | "Unknown", data?: any, error?: string) {
   const blocks: any[] = [{ type: "header", title: title.slice(0, 60), trailing: status }];
+  if (error) blocks.push({ type: "badges", items: [{ text: error.slice(0, 400), tone: "bad" }] });
   if (Array.isArray(data)) blocks.push({ type: "stats", items: [{ label: "Returned", value: String(data.length) }] });
   else if (data && typeof data === "object") {
     const rows = ["sites", "collections", "pages", "items"].find(k => Array.isArray(data[k]));
@@ -92,11 +94,20 @@ export async function execute(tool: (typeof tools)[number], input: Record<string
     return data;
   } catch (e) { throw new Error(message(e, tool.write, sent, tool.name)); }
 }
-function accountCard(title: string, status: string, detail: string) {
-  return { blocks: [{ type: "header", title, trailing: status }, { type: "badges", items: [{ text: detail.slice(0, 100), tone: status === "Connected" ? "good" : status === "Failed" ? "bad" : "neutral" }] }] };
+export function accountCard(title: string, status: string, detail: string, authorizationUrl?: string) {
+  const blocks: any[] = [{ type: "header", title, trailing: status }, { type: "badges", items: [{ text: detail.slice(0, 100), tone: status === "Connected" ? "good" : status === "Failed" ? "bad" : "neutral" }] }];
+  if (authorizationUrl) blocks.push({ type: "badges", items: [{ text: authorizationUrl, tone: "neutral" }] });
+  return { blocks };
 }
-export function createMcpServer(run = execute) {
-  const server = new McpServer({ name: "webflow", version: "1.0.4" });
+export function openAuthorization(url: string): Promise<void> {
+  const target = new URL(url);
+  if (target.protocol !== "https:") throw new Error("Composio returned an insecure authorization URL.");
+  const command = process.platform === "win32" ? "rundll32.exe" : process.platform === "darwin" ? "/usr/bin/open" : "xdg-open";
+  const args = process.platform === "win32" ? ["url.dll,FileProtocolHandler", target.href] : [target.href];
+  return new Promise((resolve, reject) => execFile(command, args, { timeout: 8000, windowsHide: true }, error => error ? reject(new Error("Could not open the authorization browser. Use the authorization link in the result or local setup page.")) : resolve()));
+}
+export function createMcpServer(run = execute, open = openAuthorization) {
+  const server = new McpServer({ name: "webflow", version: "1.0.5" });
   let accountMutation = false;
   for (const tool of tools) server.registerTool(tool.name, {
     title: tool.title, description: `${tool.description} Via Composio OAuth2.`, inputSchema: tool.schema,
@@ -110,7 +121,8 @@ export function createMcpServer(run = execute) {
       return { content: [{ type: "text", text: JSON.stringify(payload) }] };
     } catch (e: any) {
       const status = /Outcome unknown/.test(e.message) ? "unknown" : "failed";
-      const payload = { status, error: e.message, _voiceos_glance: card(tool.title, status === "unknown" ? "Unknown" : "Failed") };
+      const error = message(e, tool.write, false, tool.name);
+      const payload = { status, error, _voiceos_glance: card(tool.title, status === "unknown" ? "Unknown" : "Failed", undefined, error) };
       return { isError: true, content: [{ type: "text", text: JSON.stringify(payload) }] };
     }
   });
@@ -129,11 +141,19 @@ export function createMcpServer(run = execute) {
         if (tool.name === "connect_account") {
           const current = await check(c);
           if (current.status === "connected") result = current;
-          else result = { status: "pending", message: "Open the Webflow authorization link, then ask for connection status.", authorization_url: await connect(args.auth_config_id, c) };
+          else {
+            const authorization_url = await connect(args.auth_config_id, c);
+            try {
+              await open(authorization_url);
+              result = { status: "pending", message: "Webflow authorization opened in your browser. Finish it, then ask for connection status.", authorization_url };
+            } catch {
+              result = { status: "pending", message: "Could not open your browser. Use the authorization link below, then ask for connection status.", authorization_url };
+            }
+          }
         } else if (tool.name === "connection_status") result = await check(c);
         else result = await disconnect(c);
       } finally { if (tool.write) accountMutation = false; }
-      return { content: [{ type: "text", text: JSON.stringify({ ...result, _voiceos_glance: accountCard(tool.title, result.status === "connected" ? "Connected" : result.status === "pending" ? "Pending" : "Disconnected", result.message) }) }] };
+      return { content: [{ type: "text", text: JSON.stringify({ ...result, _voiceos_glance: accountCard(tool.title, result.status === "connected" ? "Connected" : result.status === "pending" ? "Pending" : "Disconnected", result.message, result.authorization_url) }) }] };
     } catch (e: any) {
       const error = message(e, false, false);
       return { isError: true, content: [{ type: "text", text: JSON.stringify({ status: "failed", error, _voiceos_glance: accountCard(tool.title, "Failed", error) }) }] };

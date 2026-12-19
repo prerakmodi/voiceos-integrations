@@ -1,7 +1,7 @@
 {
     "schemaVersion":  1,
     "id":  "com.voiceos.generated.webflow-manager",
-    "version":  "1.0.4",
+    "version":  "1.0.5",
     "name":  "Webflow",
     "summary":  "Manage Webflow sites, CMS items, page metadata, and publishing through Composio OAuth2.",
     "icon":  "icon.png",
@@ -39,7 +39,7 @@
                         {
                             "name":  "COMPOSIO_AUTH_CONFIG_ID",
                             "title":  "Webflow OAuth auth config ID",
-                            "description":  "Your Webflow OAuth2 auth config ID from Composio. Save it here or provide it when asking VoiceOS to connect.",
+                            "description":  "Your Webflow OAuth2 auth config ID from Composio (starts with ac_). Save it here or provide it when asking VoiceOS to connect.",
                             "type":  "text",
                             "required":  false
                         },
@@ -192,7 +192,7 @@
                   {
                       "name":  "create_collection_item",
                       "title":  "Create collection item",
-                      "description":  "Use when the user asks to create a CMS item. Read the collection name first.",
+                      "description":  "Create a CMS item. Read its collection name first. Do not add a slug unless the user asks.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
