@@ -58,7 +58,8 @@ function mapArguments(input: Record<string, unknown>, schema: any) {
   return mapped;
 }
 function card(title: string, status: "Completed" | "Failed" | "Unknown", data?: any, error?: string) {
-  const blocks: any[] = [{ type: "header", title: title.slice(0, 60), trailing: status }];
+  const heading = error ? `${title}: ${error}` : title;
+  const blocks: any[] = [{ type: "header", title: heading.slice(0, 60), trailing: status }];
   if (error) blocks.push({ type: "badges", items: [{ text: error.slice(0, 400), tone: "bad" }] });
   if (Array.isArray(data)) blocks.push({ type: "stats", items: [{ label: "Returned", value: String(data.length) }] });
   else if (data && typeof data === "object") {

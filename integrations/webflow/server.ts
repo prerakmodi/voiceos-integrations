@@ -251,7 +251,8 @@ function mapArguments(input, schema) {
   return mapped;
 }
 function card(title, status, data, error) {
-  const blocks = [{ type: "header", title: title.slice(0, 60), trailing: status }];
+  const heading = error ? `${title}: ${error}` : title;
+  const blocks = [{ type: "header", title: heading.slice(0, 60), trailing: status }];
   if (error) blocks.push({ type: "badges", items: [{ text: error.slice(0, 400), tone: "bad" }] });
   if (Array.isArray(data)) blocks.push({ type: "stats", items: [{ label: "Returned", value: String(data.length) }] });
   else if (data && typeof data === "object") {

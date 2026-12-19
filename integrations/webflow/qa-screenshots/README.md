@@ -73,3 +73,16 @@ VoiceOS Preview discovered the same 13 actions on December 11, 2026. The Page up
 The root README's added install-link section was removed from this PR. Composio returns a validation error for malformed collection IDs and a "not found" error for a well-formed missing ID. The latter now becomes "No collection with that ID." The fresh OAuth browser flow remains for QA to verify.
 
 Webflow 1.0.4 was published to the existing [VoiceOS share link](https://api.voiceos.com/integration-share/2fB-M7Lzgwzh/page) on December 11, 2026. The published package contains the five intended runtime files and no local credentials.
+
+## Version 1.0.5 QA checks
+
+On December 19, 2026, the installed project's files and manifest identified themselves as 1.0.5, while VoiceOS still displayed 1.0.4 from its cached `installedIntegrations` manifest. After updating that cached record and restarting VoiceOS, the app card displayed 1.0.5 and 13 actions. This was a local cache repair, not a new publication.
+
+- [Version 1.0.5 app card](webflow-105-version-card.png)
+- [Auth config setup guidance](webflow-105-setup-auth-config.png)
+- [Connect confirmation](webflow-105-connect-confirmation.png)
+- [Bad collection error card](webflow-105-error-card.png)
+
+The Connect confirmation was cancelled without changing the existing OAuth connection. A live read using a well-formed nonexistent collection ID returned `No collection with that ID.` The first 1.0.5 error card displayed only `Failed`, so the card header was changed to display the error message. The screenshot shows the result after that correction. The repo test suite passed 15 checks. A fresh OAuth authorization and the other 1.0.5 changes still need live QA.
+
+Studio Preview again generated an incompatible temporary `package.json` with Composio `latest` and Zod 3. The temporary Preview copy was given the pinned project package before this test. This does not verify a fresh share-link install.

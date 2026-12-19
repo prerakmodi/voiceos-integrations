@@ -89,6 +89,7 @@ test("provider failure card shows the reason and Connect card shows its link", a
     const payload = JSON.parse(result.content[0].text);
     assert.equal(payload.error, "No collection with that ID.");
     assert.match(JSON.stringify(payload._voiceos_glance), /No collection with that ID/);
+    assert.equal(payload._voiceos_glance.blocks[0].title, "Get collection: No collection with that ID.");
   } finally { await sdk.close(); await server.close(); }
   const url = "https://connect.composio.dev/authorize/test";
   assert.match(JSON.stringify(accountCard("Connect Webflow", "Pending", "Finish authorization.", url)), /https:\/\/connect.composio.dev/);
