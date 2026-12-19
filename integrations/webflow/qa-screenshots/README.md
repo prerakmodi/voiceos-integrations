@@ -86,3 +86,9 @@ On December 19, 2026, the installed project's files and manifest identified them
 The Connect confirmation was cancelled without changing the existing OAuth connection. A live read using a well-formed nonexistent collection ID returned `No collection with that ID.` The first 1.0.5 error card displayed only `Failed`, so the card header was changed to display the error message. The screenshot shows the result after that correction. The repo test suite passed 15 checks. A fresh OAuth authorization and the other 1.0.5 changes still need live QA.
 
 Studio Preview again generated an incompatible temporary `package.json` with Composio `latest` and Zod 3. The temporary Preview copy was given the pinned project package before this test. This does not verify a fresh share-link install.
+
+## Published 1.0.5 share-link test
+
+On December 19, 2026, the [share page](https://api.voiceos.com/integration-share/2fB-M7Lzgwzh/page) displayed Webflow 1.0.5 with 13 actions. Opening its Add to VoiceOS link offered an Update because this VoiceOS profile already had Webflow installed. The Update completed, and the shared install at `shared-integrations/2fB-M7Lzgwzh` contained version 1.0.5 with `@composio/core` 0.28.0 and Ajv 8.17.1 installed. `npm run verify:installed -- <shared install>` passed the manifest, tool discovery, dependency and missing-key checks.
+
+A read-only `List sites` call from that installed server succeeded through Composio and returned one site. The test process used the existing local `.env` key without printing it. VoiceOS stores its Setup key encrypted in `config.json`, so the test process could not reuse the saved ciphertext directly. This check confirms the shared package's read path, not a new OAuth authorization or a clean-profile install.
