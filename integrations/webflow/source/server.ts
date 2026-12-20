@@ -57,10 +57,18 @@ function mapArguments(input: Record<string, unknown>, schema: any) {
   if (!ajv.validate(schema, mapped)) throw new Error(`Composio rejected input before execution: ${ajv.errorsText(ajv.errors)}`);
   return mapped;
 }
+function detailWidget(detail: string, authorizationUrl?: string) {
+  const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const url = authorizationUrl && new URL(authorizationUrl);
+  if (url && url.protocol !== "https:") throw new Error("Composio returned an insecure authorization URL.");
+  const link = url ? `<a id="authorize" href="${escape(url.href)}">Open Webflow sign-in ↗</a>` : "";
+  const html = `<!doctype html><html><meta charset="utf-8"><style>body{margin:0;padding:12px 14px;color:#f5f5f7;font:14px/1.45 system-ui;background:transparent}p{margin:0;overflow-wrap:anywhere}a{display:inline-block;margin-top:12px;padding:8px 12px;border-radius:9px;background:#1677f2;color:white;text-decoration:none;font-weight:600}html[data-theme=light] body{color:#202124}</style><body><p>${escape(detail)}</p>${link}<script>function resize(){if(!document.hidden&&document.documentElement.offsetWidth)parent.postMessage({type:'voiceos:resize',height:Math.ceil(document.documentElement.getBoundingClientRect().height)},'*')}addEventListener('message',e=>{if(e.source===parent&&e.data?.type==='voiceos:init'){document.documentElement.dataset.theme=e.data.theme?.mode||'dark';resize()}});document.getElementById('authorize')?.addEventListener('click',e=>{e.preventDefault();parent.postMessage({type:'voiceos:openUrl',url:${JSON.stringify(url?.href || "")}},'*')});addEventListener('load',resize);new ResizeObserver(resize).observe(document.documentElement)</script></body></html>`;
+  const height = Math.min(320, Math.max(url ? 108 : 76, 40 + Math.ceil(detail.length / 38) * 21 + (url ? 54 : 0)));
+  return { type: "widget", html, height, label: url ? "Open Webflow sign-in" : "Webflow message" };
+}
 function card(title: string, status: "Completed" | "Failed" | "Unknown", data?: any, error?: string) {
-  const heading = error ? `${title}: ${error}` : title;
-  const blocks: any[] = [{ type: "header", title: heading.slice(0, 60), trailing: status }];
-  if (error) blocks.push({ type: "badges", items: [{ text: error.slice(0, 400), tone: "bad" }] });
+  const blocks: any[] = [{ type: "header", title: title.slice(0, 60), trailing: status }];
+  if (error) blocks.push(detailWidget(error));
   if (Array.isArray(data)) blocks.push({ type: "stats", items: [{ label: "Returned", value: String(data.length) }] });
   else if (data && typeof data === "object") {
     const rows = ["sites", "collections", "pages", "items"].find(k => Array.isArray(data[k]));
@@ -96,8 +104,7 @@ export async function execute(tool: (typeof tools)[number], input: Record<string
   } catch (e) { throw new Error(message(e, tool.write, sent, tool.name)); }
 }
 export function accountCard(title: string, status: string, detail: string, authorizationUrl?: string) {
-  const blocks: any[] = [{ type: "header", title, trailing: status }, { type: "badges", items: [{ text: detail.slice(0, 100), tone: status === "Connected" ? "good" : status === "Failed" ? "bad" : "neutral" }] }];
-  if (authorizationUrl) blocks.push({ type: "badges", items: [{ text: authorizationUrl, tone: "neutral" }] });
+  const blocks: any[] = [{ type: "header", title, trailing: status }, detailWidget(detail, authorizationUrl)];
   return { blocks };
 }
 export function openAuthorization(url: string): Promise<void> {
@@ -108,10 +115,10 @@ export function openAuthorization(url: string): Promise<void> {
   return new Promise((resolve, reject) => execFile(command, args, { timeout: 8000, windowsHide: true }, error => error ? reject(new Error("Could not open the authorization browser. Use the authorization link in the result or local setup page.")) : resolve()));
 }
 export function createMcpServer(run = execute, open = openAuthorization) {
-  const server = new McpServer({ name: "webflow", version: "1.0.5" });
+  const server = new McpServer({ name: "webflow", version: "1.0.6" });
   let accountMutation = false;
   for (const tool of tools) server.registerTool(tool.name, {
-    title: tool.title, description: `${tool.description} Via Composio OAuth2.`, inputSchema: tool.schema,
+    title: tool.title, description: tool.description, inputSchema: tool.schema,
     annotations: { readOnlyHint: !tool.write, destructiveHint: tool.name === "publish_site" || tool.name === "delete_collection_item", idempotentHint: !tool.write, openWorldHint: true }
   }, async (args: any, extra: any) => {
     const token = extra?._meta?.progressToken;

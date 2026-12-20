@@ -74,11 +74,17 @@ test("network, secret setup, and descriptions remain narrow", () => {
   assert.equal(manifest.preferences.some((item: any) => item.description.includes("ca_Xfrg")), false);
   assert.equal(manifest.preferences.find((item: any) => item.name === "COMPOSIO_API_KEY").type, "password");
   assert.match(manifest.preferences.find((item: any) => item.name === "COMPOSIO_AUTH_CONFIG_ID").description, /starts with ac_/);
+  assert.equal(manifest.preferences.some((item: any) => item.name === "WEBFLOW_CONNECTED_ACCOUNT_ID"), false);
   assert.match(tools.find(tool => tool.name === "create_collection_item")!.description, /Do not add a slug unless the user asks/);
-  for (const entry of manifest.tools) assert.ok(entry.description.length <= 100, entry.name);
+  for (const entry of manifest.tools) {
+    assert.ok(entry.description.length <= 100, entry.name);
+    assert.doesNotMatch(entry.description, /Use when|Via Composio|Do not add a slug/i, entry.name);
+  }
+  assert.equal(manifest.setupGuide.blocks.length, 3);
+  assert.doesNotMatch(JSON.stringify(manifest.setupGuide), /npm run setup|Composio-managed/i);
 });
 
-test("provider failure card shows the reason and Connect card shows its link", async () => {
+test("provider failure card shows one full reason and Pending has a clickable sign-in link", async () => {
   const server = createMcpServer(async () => { throw new Error("No collection with that ID."); });
   const sdk = new Client({ name: "webflow-test", version: "1" });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
@@ -89,11 +95,24 @@ test("provider failure card shows the reason and Connect card shows its link", a
     const payload = JSON.parse(result.content[0].text);
     assert.equal(payload.error, "No collection with that ID.");
     assert.match(JSON.stringify(payload._voiceos_glance), /No collection with that ID/);
-    assert.equal(payload._voiceos_glance.blocks[0].title, "Get collection: No collection with that ID.");
+    assert.equal(payload._voiceos_glance.blocks[0].title, "Get collection");
+    assert.equal(payload._voiceos_glance.blocks[1].type, "widget");
+    assert.match(payload._voiceos_glance.blocks[1].html, /No collection with that ID\./);
+    assert.equal(payload._voiceos_glance.blocks.filter((block: any) => block.type === "badges").length, 0);
   } finally { await sdk.close(); await server.close(); }
   const url = "https://connect.composio.dev/authorize/test";
-  assert.match(JSON.stringify(accountCard("Connect Webflow", "Pending", "Finish authorization.", url)), /https:\/\/connect.composio.dev/);
+  const pending: any = accountCard("Connect Webflow", "Pending", "Finish authorization.", url);
+  assert.equal(pending.blocks[1].type, "widget");
+  assert.match(pending.blocks[1].html, /Open Webflow sign-in/);
+  assert.match(pending.blocks[1].html, /voiceos:openUrl/);
+  assert.match(pending.blocks[1].html, /https:\/\/connect.composio.dev/);
   assert.throws(() => openAuthorization("http://example.com"), /insecure authorization URL/);
+  assert.throws(() => accountCard("Connect Webflow", "Pending", "Finish authorization.", "http://example.com"), /insecure authorization URL/);
+  const longError = "Webflow authorization expired or was revoked. Reconnect Webflow in VoiceOS before trying this operation again.";
+  const longResult: any = accountCard("Connect Webflow", "Failed", longError);
+  assert.equal(longResult.blocks[0].title, "Connect Webflow");
+  assert.match(longResult.blocks[1].html, new RegExp(longError.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.ok(longResult.blocks[1].height > 76);
 });
 
 test("saved Webflow account preference reaches read execution", async () => {

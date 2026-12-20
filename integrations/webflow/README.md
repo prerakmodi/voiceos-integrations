@@ -8,7 +8,7 @@ Webflow has ten approved provider actions through Composio OAuth2. Three separat
 2. Save the Composio project API key and Webflow auth config ID (`ac_...`) in the integration's VoiceOS Setup. The auth config ID can also be supplied when asking VoiceOS to connect. Never put the API key in chat or source files.
 3. Ask VoiceOS to **Connect Webflow**. Approve its native card, open the returned HTTPS authorization link, and complete Webflow consent. Ask for **Webflow connection status** to confirm it is active. Ask VoiceOS to **Disconnect Webflow** when needed and approve its separate card. Disconnecting does not delete site content.
 
-The optional connected account ID preference is a fallback for an existing account in the same Composio project. An in-app disconnect suppresses that saved ID until a new connection is made. The local `npm run setup` page remains a fallback. Account state lives under `~/.voiceos/webflow-composio/connection.json`. Composio stores and refreshes OAuth tokens. The API key and tokens are never passed to the model.
+The connected account ID is managed internally and does not appear in VoiceOS Setup. Existing installs can still use their saved account ID until they reconnect. An in-app disconnect suppresses that legacy ID. The local `npm run setup` page remains a development fallback. Account state lives under `~/.voiceos/webflow-composio/connection.json`. Composio stores and refreshes OAuth tokens. The API key and tokens are never passed to the model.
 
 ## Review and action behavior
 

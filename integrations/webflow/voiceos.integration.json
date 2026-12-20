@@ -1,7 +1,7 @@
 {
     "schemaVersion":  1,
     "id":  "com.voiceos.generated.webflow-manager",
-    "version":  "1.0.5",
+    "version":  "1.0.6",
     "name":  "Webflow",
     "summary":  "Manage Webflow sites, CMS items, page metadata, and publishing through Composio OAuth2.",
     "icon":  "icon.png",
@@ -42,20 +42,13 @@
                             "description":  "Your Webflow OAuth2 auth config ID from Composio (starts with ac_). Save it here or provide it when asking VoiceOS to connect.",
                             "type":  "text",
                             "required":  false
-                        },
-                        {
-                            "name":  "WEBFLOW_CONNECTED_ACCOUNT_ID",
-                            "title":  "Webflow connected account ID",
-                            "description":  "Optional existing Webflow connected account ID. VoiceOS account tools can connect or disconnect without a terminal.",
-                            "type":  "text",
-                            "required":  false
                         }
                     ],
     "tools":  [
                   {
                       "name":  "list_sites",
                       "title":  "List sites",
-                      "description":  "Use when the user asks which sites they can access or needs a site name and URL.",
+                      "description":  "Lists your Webflow sites and their URLs.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -70,7 +63,7 @@
                   {
                       "name":  "publish_site",
                       "title":  "Publish site",
-                      "description":  "Use when the user asks to publish a site. First list sites for its name and URLs.",
+                      "description":  "Publishes a Webflow site to the destinations you choose.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -152,7 +145,7 @@
                   {
                       "name":  "list_collections",
                       "title":  "List collections",
-                      "description":  "Use when the user asks to browse CMS collections in a Webflow site. Via Composio OAuth2.",
+                      "description":  "Lists the CMS collections in a Webflow site.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -170,7 +163,7 @@
                   {
                       "name":  "get_collection",
                       "title":  "Get collection",
-                      "description":  "Use when the user asks for a collection or item name before editing or deleting.",
+                      "description":  "Shows a CMS collection and its fields.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -192,7 +185,7 @@
                   {
                       "name":  "create_collection_item",
                       "title":  "Create collection item",
-                      "description":  "Create a CMS item. Read its collection name first. Do not add a slug unless the user asks.",
+                      "description":  "Creates a CMS item in a collection.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -278,7 +271,7 @@
                   {
                       "name":  "update_collection_item",
                       "title":  "Update collection item",
-                      "description":  "Use when the user asks to edit a CMS item. Get its name and collection first.",
+                      "description":  "Updates a CMS item in a collection.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -369,7 +362,7 @@
                   {
                       "name":  "delete_collection_item",
                       "title":  "Delete collection item",
-                      "description":  "Use when the user asks to delete a CMS item. Get its name and collection first.",
+                      "description":  "Deletes a CMS item from a collection.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -446,7 +439,7 @@
                   {
                       "name":  "list_pages",
                       "title":  "List pages",
-                      "description":  "Use when the user asks which pages a site has or needs a page name for review.",
+                      "description":  "Lists the pages in a Webflow site.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -473,7 +466,7 @@
                   {
                       "name":  "get_page_content",
                       "title":  "Get page content",
-                      "description":  "Use when the user asks to read a Webflow page\u0027s content. Via Composio OAuth2.",
+                      "description":  "Shows a Webflow page's content.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -504,7 +497,7 @@
                   {
                       "name":  "update_page_content",
                       "title":  "Update page content",
-                      "description":  "Use when the user asks to edit page metadata or SEO. Read the page name first.",
+                      "description":  "Updates a page's title, URL slug, or SEO settings.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "properties":  {
@@ -614,7 +607,7 @@
                   },
                   {
                       "title":  "Connect Webflow",
-                      "description":  "Use when the user asks to connect Webflow through Composio OAuth2.",
+                      "description":  "Connects your Webflow account.",
                       "name":  "connect_account",
                       "inputSchema":  {
                                           "additionalProperties":  false,
@@ -654,11 +647,11 @@
                                                                              "type":  "stack",
                                                                              "children":  [
                                                                                               {
-                                                                                                  "text":  "Connect Webflow through Composio OAuth2.",
+                                                                                                  "text":  "Sign in to Webflow in your browser to connect your account.",
                                                                                                   "type":  "text"
                                                                                               },
                                                                                               {
-                                                                                                  "text":  "Review the Webflow authorization link after this action.",
+                                                                                                  "text":  "VoiceOS will open the sign-in page for you.",
                                                                                                   "type":  "text"
                                                                                               }
                                                                                           ]
@@ -669,7 +662,7 @@
                   },
                   {
                       "title":  "Webflow connection status",
-                      "description":  "Use when the user asks whether Webflow is connected or authorization is pending.",
+                      "description":  "Checks whether your Webflow account is connected.",
                       "name":  "connection_status",
                       "inputSchema":  {
                                           "additionalProperties":  false,
@@ -681,7 +674,7 @@
                   },
                   {
                       "title":  "Disconnect Webflow",
-                      "description":  "Use when the user asks to unlink Webflow. Site content is not deleted.",
+                      "description":  "Disconnects your Webflow account from VoiceOS.",
                       "name":  "disconnect_account",
                       "inputSchema":  {
                                           "additionalProperties":  false,
@@ -718,11 +711,11 @@
                                                                              "type":  "stack",
                                                                              "children":  [
                                                                                               {
-                                                                                                  "text":  "Disconnect this Webflow account in Composio.",
+                                                                                                  "text":  "Disconnect Webflow from VoiceOS.",
                                                                                                   "type":  "text"
                                                                                               },
                                                                                               {
-                                                                                                  "text":  "Your Webflow sites and content will remain.",
+                                                                                                  "text":  "Your sites and content stay as they are.",
                                                                                                   "type":  "text"
                                                                                               }
                                                                                           ]
@@ -738,7 +731,15 @@
                        "blocks":  [
                                       {
                                           "type":  "text",
-                                          "text":  "Save your Composio API key and Webflow OAuth auth config ID in Setup. Ask VoiceOS to connect Webflow, approve the card, open its authorization link, then ask for connection status. Ask VoiceOS to disconnect when needed. Webflow requires a custom OAuth app because Composio-managed Webflow OAuth is unavailable. The local npm run setup page remains a fallback."
+                                          "text":  "1. Create a Composio project API key and save it below."
+                                      },
+                                      {
+                                          "type":  "text",
+                                          "text":  "2. Create a Webflow auth config in Composio. Save its ID (starts with ac_) below."
+                                      },
+                                      {
+                                          "type":  "text",
+                                          "text":  "3. Ask VoiceOS to connect Webflow, then sign in in your browser."
                                       }
                                   ]
                    },

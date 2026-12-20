@@ -92,3 +92,16 @@ Studio Preview again generated an incompatible temporary `package.json` with Com
 On December 19, 2026, the [share page](https://api.voiceos.com/integration-share/2fB-M7Lzgwzh/page) displayed Webflow 1.0.5 with 13 actions. Opening its Add to VoiceOS link offered an Update because this VoiceOS profile already had Webflow installed. The Update completed, and the shared install at `shared-integrations/2fB-M7Lzgwzh` contained version 1.0.5 with `@composio/core` 0.28.0 and Ajv 8.17.1 installed. `npm run verify:installed -- <shared install>` passed the manifest, tool discovery, dependency and missing-key checks.
 
 A read-only `List sites` call from that installed server succeeded through Composio and returned one site. The test process used the existing local `.env` key without printing it. VoiceOS stores its Setup key encrypted in `config.json`, so the test process could not reuse the saved ciphertext directly. This check confirms the shared package's read path, not a new OAuth authorization or a clean-profile install.
+
+## Version 1.0.6 UI polish
+
+On December 20, 2026, the owned VoiceOS app displayed version 1.0.6 with 13 actions. These screenshots are from the VoiceOS app, outside Studio Preview. They show short user-facing descriptions, the three-step setup guide, and the absence of a connected account ID field.
+
+- [Setup guide and version card](webflow-106-setup-guide.png)
+- [Setup fields](webflow-106-setup-fields.png)
+- [Webflow action descriptions](webflow-106-actions.png)
+- [Account action descriptions](webflow-106-account-actions.png)
+
+In Studio Preview, a normal question about a nonexistent collection produced a `Get collection` card marked `Failed` with `No collection with that ID.` shown once. The agent answered in a plain sentence. Connect and Disconnect confirmation cards used the new plain-language text. A temporary isolated Composio connection produced a Pending card with a clickable `Open Webflow sign-in ↗` button. That temporary connection was deleted and the original connection was restored. These Preview checks are not presented as the requested production card screenshots. The browser authorization flow and production account cards still require VoiceOS QA after publication.
+
+`npm test` passed all 15 checks. `npm run verify:installed` passed against the owned app folder. The published 1.0.6 share-link install is not yet verified.
