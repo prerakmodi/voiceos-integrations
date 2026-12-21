@@ -1,6 +1,6 @@
 ﻿# VoiceOS Webflow integration
 
-[Install Webflow 1.0.7 in VoiceOS](https://api.voiceos.com/integration-share/2fB-M7Lzgwzh/page). The published app has ten approved Webflow actions and three account actions.
+[Install Webflow 1.0.8 in VoiceOS](https://api.voiceos.com/integration-share/2fB-M7Lzgwzh/page). This version gives a clear error for malformed collection IDs.
 
 Webflow has ten approved provider actions through Composio OAuth2. Three separate account actions let users connect, check status, and disconnect from VoiceOS. The app needs `sites:read`, `sites:write`, `cms:read`, `cms:write`, `pages:read`, and `pages:write` Webflow scopes. Page updates cover title, slug, SEO, and Open Graph metadata. The approved page action cannot edit primary-locale canvas DOM.
 
@@ -32,7 +32,7 @@ After installing from the VoiceOS share link, run:
 npm run verify:installed -- 'C:\path\to\shared-integrations\<share-id>'
 ```
 
-The checker starts the installed MCP server without a key, checks its ten provider actions and three account actions, verifies pinned Composio `0.28.0` and Ajv `8.17.1`, and checks the missing-key response. Both the owned 1.0.7 app and a fresh 1.0.7 share-link installation passed this verifier. A read-only List sites call also succeeded from the installed app in Agent Mode.
+The checker starts the installed MCP server without a key, checks its ten provider actions and three account actions, verifies pinned Composio `0.28.0` and Ajv `8.17.1`, and checks the missing-key response. Both the owned 1.0.8 app and a fresh 1.0.8 share-link installation passed this verifier. A read-only List sites call also succeeded from the installed app in Agent Mode.
 
 ## Studio dependency issue
 

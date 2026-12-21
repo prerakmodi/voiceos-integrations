@@ -135,3 +135,11 @@ The live account and initial error screenshots above were captured from installe
 The long-error check used a temporary local ownership mismatch with the original config and account state backed up. Agent Mode displayed the full message, “Webflow account ownership could not be verified. Reconnect in Setup.” The original connection state was restored after the screenshot.
 
 A separate read-only malformed collection ID check returned the generic text “Webflow or Composio reported an error.” The clearer long-error screenshot above uses a controlled ownership mismatch. The original account state and legacy override were restored after the test, and VoiceOS again showed Webflow under My Apps at 1.0.7.
+## Version 1.0.8 malformed collection-ID error
+
+Composio's live response to `WEBFLOW_GET_COLLECTION` with `not-a-valid-collection-id` has status 400 and the validation detail `Provided IDs are invalid: Collection ID`. The server now returns `Invalid Webflow collection ID. List collections and choose a valid one.` in the tool result and failure card. Other validation errors still use the existing general handling. A focused MCP test covers the result and card, all 16 tests pass, and a live read-only Composio call returned the new message.
+
+The owned VoiceOS app showed version 1.0.8 with 13 actions. A normal Agent Mode request for the malformed collection produced the revised error card outside Studio Preview. The public share page reports v1.0.8. A fresh installation from that link passed `npm run verify:installed`, confirming package and manifest version 1.0.8, ten provider actions and three account actions, Composio 0.28.0, and Ajv 8.17.1. The owned My Apps entry was restored after the shared-install check.
+
+- [Installed VoiceOS 1.0.8 malformed-ID card](webflow-108-malformed-id-card.png)
+- [Published 1.0.8 share page](webflow-108-share-page.png)
