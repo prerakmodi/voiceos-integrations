@@ -118,3 +118,10 @@ The published 1.0.6 share link installed under Shared with me with 13 actions. T
 - [Plain-sentence agent answer to a normal question](webflow-106-shared-error-answer.png)
 
 These screenshots were captured in VoiceOS Agent Mode, outside Studio Preview. Connect and Disconnect were cancelled. For the Pending check, an isolated temporary Composio account was used. Clicking the link opened the Webflow login page in Chrome. Webflow completed authorization automatically after the link opened, so this also exercised the live OAuth handoff. The temporary account was deleted and the original active account was restored. The Connected screenshot is from the owned 1.0.6 app in VoiceOS. The error check used an ordinary question about a nonexistent collection, and the agent replied in a plain sentence.
+## Published 1.0.7
+
+On December 20, 2026, VoiceOS showed Webflow under My Apps with version 1.0.7, 13 actions, and the plain-language summary. The local owned build passed `npm run verify:installed`, and all 15 tests passed. The publish dialog listed only icon.png, package.json, server.ts, voiceos.integration.json, and widgetKit.ts. After publishing, the app card changed from Publish to Share, and the public share page showed v1.0.7.
+
+- [Published 1.0.7 My Apps card](webflow-107-my-apps-card.png)
+
+The live account and error screenshots above were captured from installed 1.0.6. The 1.0.7 change is the app summary and version bump. A separate fresh share-link installation of 1.0.7 was not performed because it would replace the owned My Apps entry on this VoiceOS profile.
