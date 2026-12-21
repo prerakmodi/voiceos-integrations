@@ -214,6 +214,7 @@ function unwrap(value, depth = 0) {
     if (value.success === false || value.successful === false || value.error || Array.isArray(value.errors) && value.errors.length) {
       const detail = JSON.stringify({ status: value.status, statusCode: value.statusCode, code: value.code, error: value.error, errors: value.errors });
       if (/\b404\b|not.?found/i.test(detail)) throw new Error("Webflow returned 404.");
+      if (/Provided IDs are invalid:\s*Collection ID/i.test(detail)) throw new Error("Invalid Webflow collection ID. List collections and choose a valid one.");
       throw new Error("Webflow or Composio reported an error.");
     }
     if (value.data !== void 0 && value.response_data !== void 0 && JSON.stringify(value.data) !== JSON.stringify(value.response_data)) throw new Error("Conflicting Composio response fields.");
@@ -310,7 +311,7 @@ function openAuthorization(url) {
   return new Promise((resolve, reject) => execFile(command, args, { timeout: 8e3, windowsHide: true }, (error) => error ? reject(new Error("Could not open the authorization browser. Use the authorization link in the result or local setup page.")) : resolve()));
 }
 function createMcpServer(run = execute, open = openAuthorization) {
-  const server = new McpServer({ name: "webflow", version: "1.0.7" });
+  const server = new McpServer({ name: "webflow", version: "1.0.8" });
   let accountMutation = false;
   for (const tool of tools) server.registerTool(tool.name, {
     title: tool.title,

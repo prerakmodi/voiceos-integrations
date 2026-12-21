@@ -116,6 +116,29 @@ test("provider failure card shows one full reason and Pending has a clickable si
   assert.ok(longResult.blocks[1].height > 76);
 });
 
+test("malformed collection ID shows a useful error in the tool result and card", async () => {
+  const invalid = {
+    successful: false,
+    data: { status_code: 400, http_error: "400 Client Error: Bad Request" },
+    error: JSON.stringify({ message: "Validation Error: Provided IDs are invalid: Collection ID", code: "validation_error", details: [] })
+  };
+  const server = createMcpServer(async () => unwrap(invalid));
+  const sdk = new Client({ name: "webflow-test", version: "1" });
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverSide), sdk.connect(clientSide)]);
+  try {
+    const result: any = await sdk.callTool({ name: "get_collection", arguments: { collection_id: "not-a-valid-collection-id" } });
+    assert.equal(result.isError, true);
+    const payload = JSON.parse(result.content[0].text);
+    assert.equal(payload.error, "Invalid Webflow collection ID. List collections and choose a valid one.");
+    assert.equal(payload._voiceos_glance.blocks[0].title, "Get collection");
+    assert.equal(payload._voiceos_glance.blocks[0].trailing, "Failed");
+    assert.match(payload._voiceos_glance.blocks[1].html, /Invalid Webflow collection ID\. List collections and choose a valid one\./);
+    assert.doesNotMatch(JSON.stringify(payload), /Webflow or Composio reported an error/);
+  } finally { await sdk.close(); await server.close(); }
+  assert.throws(() => unwrap({ successful: false, error: "Unrelated validation error" }), /Webflow or Composio reported an error/);
+});
+
 test("saved Webflow account preference reaches read execution", async () => {
   const previous = process.env.WEBFLOW_CONNECTED_ACCOUNT_ID;
   process.env.WEBFLOW_CONNECTED_ACCOUNT_ID = "ca_voiceos_test";
