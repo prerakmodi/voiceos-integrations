@@ -1,5 +1,7 @@
 ﻿# VoiceOS Webflow integration
 
+[Install the published Webflow 1.0.6 integration in VoiceOS](https://api.voiceos.com/integration-share/2fB-M7Lzgwzh/page). The repository source is version 1.0.7, which updates the app summary and still needs publication to the same link.
+
 Webflow has ten approved provider actions through Composio OAuth2. Three separate account actions let users connect, check status, and disconnect from VoiceOS. The app needs `sites:read`, `sites:write`, `cms:read`, `cms:write`, `pages:read`, and `pages:write` Webflow scopes. Page updates cover title, slug, SEO, and Open Graph metadata. The approved page action cannot edit primary-locale canvas DOM.
 
 ## Connect in VoiceOS
@@ -30,7 +32,7 @@ After installing from the VoiceOS share link, run:
 npm run verify:installed -- 'C:\path\to\shared-integrations\<share-id>'
 ```
 
-The checker starts the installed MCP server without a key, checks its ten provider actions and three account actions, verifies pinned Composio `0.28.0` and Ajv `8.17.1`, and checks the missing-key response.
+The checker starts the installed MCP server without a key, checks its ten provider actions and three account actions, verifies pinned Composio `0.28.0` and Ajv `8.17.1`, and checks the missing-key response. Run it against a 1.0.7 share-link install after publication. The published 1.0.6 package was checked separately with a read-only List sites call.
 
 ## Studio dependency issue
 
