@@ -32,7 +32,7 @@ After installing from the VoiceOS share link, run:
 npm run verify:installed -- 'C:\path\to\shared-integrations\<share-id>'
 ```
 
-The checker starts the installed MCP server without a key, checks its ten provider actions and three account actions, verifies pinned Composio `0.28.0` and Ajv `8.17.1`, and checks the missing-key response. The owned 1.0.7 app passed this verifier. The published 1.0.6 share-link package was previously checked with a read-only List sites call.
+The checker starts the installed MCP server without a key, checks its ten provider actions and three account actions, verifies pinned Composio `0.28.0` and Ajv `8.17.1`, and checks the missing-key response. Both the owned 1.0.7 app and a fresh 1.0.7 share-link installation passed this verifier. A read-only List sites call also succeeded from the installed app in Agent Mode.
 
 ## Studio dependency issue
 
