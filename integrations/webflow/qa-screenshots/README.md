@@ -102,6 +102,19 @@ On December 20, 2026, the owned VoiceOS app displayed version 1.0.6 with 13 acti
 - [Webflow action descriptions](webflow-106-actions.png)
 - [Account action descriptions](webflow-106-account-actions.png)
 
-In Studio Preview, a normal question about a nonexistent collection produced a `Get collection` card marked `Failed` with `No collection with that ID.` shown once. The agent answered in a plain sentence. Connect and Disconnect confirmation cards used the new plain-language text. A temporary isolated Composio connection produced a Pending card with a clickable `Open Webflow sign-in ↗` button. That temporary connection was deleted and the original connection was restored. These Preview checks are not presented as the requested production card screenshots. The browser authorization flow and production account cards still require VoiceOS QA after publication.
+The initial Studio Preview checks showed the revised error and account cards. The installed VoiceOS checks below provide the requested evidence outside Preview.
 
-`npm test` passed all 15 checks. `npm run verify:installed` passed against the owned app folder. The published 1.0.6 share-link install is not yet verified.
+`npm test` passed all 15 checks. `npm run verify:installed` passed against the owned app folder.
+
+### Installed VoiceOS checks on 1.0.6
+
+The published 1.0.6 share link installed under Shared with me with 13 actions. The installed package uses `@composio/core` 0.28.0 and Ajv 8.17.1. Its MCP server reported version 1.0.6 and a read-only List sites call succeeded through Composio.
+
+- [Connect confirmation with Cancel](webflow-106-shared-connect-card.png)
+- [Pending card with Open Webflow sign-in link](webflow-106-shared-pending-card.png)
+- [Connected card](webflow-106-connected-voiceos.png)
+- [Disconnect confirmation with Cancel](webflow-106-shared-disconnect-card.png)
+- [Error card](webflow-106-shared-error-card.png)
+- [Plain-sentence agent answer to a normal question](webflow-106-shared-error-answer.png)
+
+These screenshots were captured in VoiceOS Agent Mode, outside Studio Preview. Connect and Disconnect were cancelled. For the Pending check, an isolated temporary Composio account was used. Clicking the link opened the Webflow login page in Chrome. Webflow completed authorization automatically after the link opened, so this also exercised the live OAuth handoff. The temporary account was deleted and the original active account was restored. The Connected screenshot is from the owned 1.0.6 app in VoiceOS. The error check used an ordinary question about a nonexistent collection, and the agent replied in a plain sentence.

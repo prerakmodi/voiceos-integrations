@@ -310,7 +310,7 @@ function openAuthorization(url) {
   return new Promise((resolve, reject) => execFile(command, args, { timeout: 8e3, windowsHide: true }, (error) => error ? reject(new Error("Could not open the authorization browser. Use the authorization link in the result or local setup page.")) : resolve()));
 }
 function createMcpServer(run = execute, open = openAuthorization) {
-  const server = new McpServer({ name: "webflow", version: "1.0.6" });
+  const server = new McpServer({ name: "webflow", version: "1.0.7" });
   let accountMutation = false;
   for (const tool of tools) server.registerTool(tool.name, {
     title: tool.title,

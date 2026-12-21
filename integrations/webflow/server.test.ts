@@ -75,6 +75,7 @@ test("network, secret setup, and descriptions remain narrow", () => {
   assert.equal(manifest.preferences.find((item: any) => item.name === "COMPOSIO_API_KEY").type, "password");
   assert.match(manifest.preferences.find((item: any) => item.name === "COMPOSIO_AUTH_CONFIG_ID").description, /starts with ac_/);
   assert.equal(manifest.preferences.some((item: any) => item.name === "WEBFLOW_CONNECTED_ACCOUNT_ID"), false);
+  assert.equal(manifest.summary, "Manage your Webflow sites, CMS items and pages, and publish by voice.");
   assert.match(tools.find(tool => tool.name === "create_collection_item")!.description, /Do not add a slug unless the user asks/);
   for (const entry of manifest.tools) {
     assert.ok(entry.description.length <= 100, entry.name);

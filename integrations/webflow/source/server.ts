@@ -115,7 +115,7 @@ export function openAuthorization(url: string): Promise<void> {
   return new Promise((resolve, reject) => execFile(command, args, { timeout: 8000, windowsHide: true }, error => error ? reject(new Error("Could not open the authorization browser. Use the authorization link in the result or local setup page.")) : resolve()));
 }
 export function createMcpServer(run = execute, open = openAuthorization) {
-  const server = new McpServer({ name: "webflow", version: "1.0.6" });
+  const server = new McpServer({ name: "webflow", version: "1.0.7" });
   let accountMutation = false;
   for (const tool of tools) server.registerTool(tool.name, {
     title: tool.title, description: tool.description, inputSchema: tool.schema,

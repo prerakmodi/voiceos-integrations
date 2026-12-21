@@ -1,9 +1,9 @@
 {
     "schemaVersion":  1,
     "id":  "com.voiceos.generated.webflow-manager",
-    "version":  "1.0.6",
+    "version":  "1.0.7",
     "name":  "Webflow",
-    "summary":  "Manage Webflow sites, CMS items, page metadata, and publishing through Composio OAuth2.",
+    "summary":  "Manage your Webflow sites, CMS items and pages, and publish by voice.",
     "icon":  "icon.png",
     "supportedPlatforms":  [
                                "darwin",
